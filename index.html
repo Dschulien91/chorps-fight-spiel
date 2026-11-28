@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111b1a"><meta name="description" content="Chorps Fight – baue deine Armee und erobere die gegnerische Burg über zwei Lanes.">
+  <title>Chorps Fight · West gegen Ost</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="menu" class="menu-screen">
+    <header class="menu-header"><a class="brand" href="./"><span class="brand-symbol">⚑</span> CHORPS <b>FIGHT</b></a><span class="version"><i></i> SPIELBARE ALPHA <span>22</span></span></header>
+    <main class="menu-main">
+      <section class="intro">
+        <div class="eyebrow"><span></span> ZWEI LANES. EIN ZIEL.</div>
+        <h1>Dein Lager.<br>Deine Armee.<br><em>Dein Sieg.</em></h1>
+        <p>Errichte dein Lager im Westen. Schicke deine Truppen über die Nord- und Süd-Lane. Die gegnerische Burg muss fallen.</p>
+        <div class="intro-meta"><span><b>14</b> Rassen</span><span><b>02</b> lange Lanes</span><span><b>Frei</b> Bauen im Lager</span></div>
+        <a href="wolf-studio.html" class="text-button" style="display:block;margin-bottom:18px">Frostwolf · Modell & Animationen ↗</a>
+        <button id="menu-help" class="text-button">Spielanleitung <span>↗</span></button>
+      </section>
+      <section class="setup-card" aria-label="Gefecht einrichten">
+        <div class="setup-heading"><div><span class="eyebrow">GEFECHT EINRICHTEN</span><h2>West gegen Ost</h2></div><span class="shield">⚔</span></div>
+        <div class="map-preview"><canvas id="preview-map" aria-label="Kartenübersicht mit Westlager, Ostlager, Nord-Lane und Süd-Lane"></canvas><span id="map-caption" class="map-caption">DOPPELFRONT <i>•</i> LANGE WEGE</span></div>
+        <div class="setup-fields">
+          <label>Karte <select id="map-select"><option value="courts">Waldhöfe</option><option value="classic">Doppelfront</option></select></label>
+          <label>Deine Rasse <select id="race-select" aria-label="Deine Rasse"></select></label>
+          <label class="wide"><span><input type="checkbox" id="finished-art-only"> Nur Rassen mit fertigen Grafiken (alle Spieler)</span></label>
+          <label>KI-Gegner im Osten <select id="enemy-select"><option value="1">1 Gegner</option><option value="2">2 Gegner</option><option value="3" selected>3 Gegner</option><option value="4">4 Gegner</option></select></label>
+          <label>KI-Verbündete im Westen <select id="ally-select"><option value="0">Keine – nur du</option><option value="1">1 Verbündeter</option><option value="2" selected>2 Verbündete</option><option value="3">3 Verbündete</option></select></label>
+          <label class="wide">Dein Perk <select id="perk-select"></select><small id="perk-description">Optional: ein Vorteil mit einem Nachteil.</small></label><label class="wide"><span><input type="checkbox" id="ai-perks"> Auch KI-Spielern Perks geben</span></label>
+          <label class="wide">KI-Spielstärke <div class="segments" id="difficulty"><button data-level="easy">Entspannt</button><button class="active" data-level="normal">Normal</button><button data-level="hard">Schnell</button></div></label>
+        </div>
+        <div class="match-summary"><span id="match-size">3 gegen 3</span><span>250 Gold <i>·</i> 125 Holz zum Start</span></div>
+        <button id="start-game" class="primary">Gefecht starten <span>→</span></button>
+        <p class="setup-note">Kriegsnebel aktiv · Nur KI · Kein Zeitlimit · Sieg durch Zerstörung der Burg</p>
+      </section>
+    </main>
+    <footer class="menu-footer"><span>BAUEN. VERSTÄRKEN. EROBERN.</span><span>2D + Frostmark in 3D <i>·</i> Für Maus & Tastatur</span><button id="alpha-notes" class="text-button">Was ist schon spielbar? ↗</button></footer>
+  </div>
+
+  <div id="game-screen" hidden>
+    <header class="game-header">
+      <button class="brand compact" id="game-menu" title="Gefecht pausieren und Menü öffnen">⚑ <span>CHORPS <b>FIGHT</b></span></button>
+      <div class="resource gold"><span>◆</span><div><small>GOLD</small><b id="gold">250</b></div></div>
+      <div class="resource wood"><span>♠</span><div><small>HOLZ</small><b id="wood">125</b></div></div>
+      <div class="resource crystal"><span>◈</span><div><small>LEGENDÄR</small><b id="food">0 / 1</b></div></div>
+      <div class="income"><small>EINKOMMEN</small><b id="income">+20 <span>/ 10 s</span></b><div class="tick-track"><i id="income-progress"></i></div></div>
+      <div class="header-castles" aria-label="Schlösser und Team-Rettungsschläge"><div class="castle-status west"><span>WEST</span><strong class="team-strikes" title="Verbleibende Rettungsschläge des Teams" id="west-strikes">Strike 0</strong><div class="castle-bar"><i id="west-hp"></i></div><b id="west-health">12.000</b></div><div class="castle-status east"><span>OST</span><strong class="team-strikes" title="Verbleibende Rettungsschläge des Teams" id="east-strikes">Strike 0</strong><div class="castle-bar"><i id="east-hp"></i></div><b id="east-health">12.000</b></div></div>
+      <div id="player-roster" class="player-roster" aria-label="Dein Team: Spieler, Rettungsschläge, Abschüsse und Einkommen"></div>
+          <div class="map-tools"><button id="zoom-out" title="Herauszoomen">−</button><button id="zoom-reset" title="Ganze Karte (Pos1)">Übersicht</button><button id="zoom-base" title="Zum eigenen Lager (B)">Lager</button><button id="zoom-in" title="Hineinzoomen">+</button></div>
+      <div class="match-clock"><small>GEFECHT</small><b id="clock">00:00</b></div>
+      <div class="header-controls"><button id="teams-button" aria-controls="command-panel" aria-expanded="false">Teams</button><button id="graphics-button" aria-label="Zwischen 2D und 3D wechseln" aria-pressed="false" title="Zu 3D wechseln · Frostmark-Vorschau">2D</button><button id="speed-button" title="Spielgeschwindigkeit ändern">1×</button><button id="pause-button" title="Pause (Leertaste)" aria-label="Pause">Ⅱ</button><button id="help-button" title="Spielanleitung" aria-label="Spielanleitung">?</button><button id="fullscreen-button" title="Vollbild ein-/ausschalten" aria-label="Vollbild einschalten" aria-pressed="false">⛶</button></div>
+    </header>
+    <div class="game-body"><button id="panel-toggle" class="panel-toggle" aria-label="Baumenü öffnen" aria-controls="command-panel" aria-expanded="false" title="Baumenü öffnen oder schließen"><img src="art/battlefield/build-hammer.webp" alt=""><span aria-hidden="true">×</span></button>
+      <main class="battle-area">
+        <div id="canvas-wrap"><canvas id="battlefield" tabindex="0" aria-label="Schlachtfeld. Wähle unten einen Bauplan und klicke in ein Baufeld im Westlager."></canvas>
+          <div id="placement-hint" class="placement-hint" hidden><span>Freien Bauplatz wählen</span> <button id="cancel-placement" type="button">Abbrechen</button></div>
+          <div id="toast" role="status" hidden></div>
+          <div id="pause-overlay" hidden><div><span class="eyebrow">ZEIT ZUM PLANEN</span><h2>Gefecht pausiert</h2><p>Leertaste drücken oder hier fortsetzen.</p><button id="resume-button" class="primary">Weiterspielen →</button><button id="restart-button" class="secondary">Neues Gefecht einrichten</button></div></div>
+          <div id="result-overlay" hidden><div><span class="eyebrow" id="result-eyebrow">GEFECHT BEENDET</span><h2 id="result-title">Sieg des Westens</h2><p id="result-description"></p><div id="result-stats"></div><button id="play-again" class="primary">Neues Gefecht →</button></div></div>
+        </div>
+        <section class="selection-panel" id="selection-panel" hidden></section>
+      </main>
+      <aside id="command-panel" class="command-panel" hidden>
+        <div class="commander"><div class="commander-icon">⚑</div><div><small>KOMMANDANT DES WESTENS</small><h2 id="commander-race">Realmguard</h2></div><span class="player-dot"></span></div>
+        <nav class="panel-tabs" aria-label="Baukategorien"><button data-tab="troops" class="active">Truppen</button><button data-tab="special">Spezial</button><button data-tab="defense">Verteidigung</button></nav>
+        <div id="aux-heading" hidden><strong id="aux-title"></strong><button id="aux-close" aria-label="Ansicht schließen">×</button></div>
+        <div id="panel-content"></div>
+        <div class="command-bottom"><button id="salvation-button"><span>✦</span><div><b>Rettungsschlag</b><small>Einmalig · Gebiet um deine Burg</small></div><kbd>G</kbd></button><button id="codex-button" class="text-button">Einheiten & Fähigkeiten <span>↗</span></button></div>
+      </aside>
+    </div>
+  </div>
+  <dialog id="info-dialog"><div class="dialog-heading"><span class="eyebrow">CHORPS FIGHT</span><button id="close-dialog" aria-label="Schließen">×</button></div><div id="dialog-content"></div></dialog>
+  <script type="module" src="app.js"></script>
+</body></html>
