@@ -1,3 +1,5 @@
+import {hasTideSprites,tideReady,tidePose,tideDeathPose,paintTide} from './tide-art.js';
+import {blightedSprites,blightedReady,blightedPose,blightedDeathPose,paintBlighted} from './blighted-art.js';
 import {bambooSprites,bambooReady,bambooPose,bambooDeathPose,paintBamboo} from './bamboo-art.js';
 import {hasFrostSprites,frostHeading,frostPose,paintFrostUnit,frostSheetsReady} from './frostmark-sprites.js';
 import {hasHavocSprites,havocPose,havocDeathPose,havocSheetsReady,paintHavocSprite} from './havoc-art.js';
@@ -28,11 +30,13 @@ export const sunbornSpriteScale=3.60;
 export const unitHeading=frostHeading;
 
 export function hasSunbornSprites(def){return def?.race==='Sunborn'&&Object.hasOwn(sunbornAtlasPaths,def.name);}
-export function hasUnitSprites(def){return bambooSprites(def)||hasClockworkSprites(def)||hasFrostSprites(def)||hasSunbornSprites(def)||hasHavocSprites(def);}
+export function hasUnitSprites(def){return hasTideSprites(def)||blightedSprites(def)||bambooSprites(def)||hasClockworkSprites(def)||hasFrostSprites(def)||hasSunbornSprites(def)||hasHavocSprites(def);}
 export function unitSheetsReady(){
- return bambooReady()&&clockworkReady()&&frostSheetsReady()&&havocSheetsReady()&&[...sunbornSheets.values()].every(image=>image.complete);
+ return tideReady()&&blightedReady()&&bambooReady()&&clockworkReady()&&frostSheetsReady()&&havocSheetsReady()&&[...sunbornSheets.values()].every(image=>image.complete);
 }
 export function unitPose(u,time){
+ if(hasTideSprites(u.def))return tidePose(u,time);
+ if(blightedSprites(u.def))return blightedPose(u,time);
  if(bambooSprites(u.def))return bambooPose(u,time);
  if(hasClockworkSprites(u.def))return clockworkPose(u,time);
  if(hasHavocSprites(u.def))return havocPose(u,time);
@@ -75,6 +79,8 @@ export function unitPose(u,time){
  return pose;
 }
 export function unitDeathPose(effect){
+ if(hasTideSprites(effect.def))return tideDeathPose(effect);
+ if(blightedSprites(effect.def))return blightedDeathPose(effect);
  if(bambooSprites(effect.def))return bambooDeathPose(effect);
  if(hasClockworkSprites(effect.def))return clockworkDeathPose(effect);
  if(hasHavocSprites(effect.def))return havocDeathPose(effect);
@@ -84,6 +90,8 @@ export function unitDeathPose(effect){
  return {heading:effect.heading,frame:sunbornFrame.fall,lift:(effect.airborne?.85:0)*falling};
 }
 export function paintUnitSprite(c,def,x,y,r,pose,opacity=1){
+ if(hasTideSprites(def))return paintTide(c,def,x,y,r,pose,opacity);
+ if(blightedSprites(def))return paintBlighted(c,def,x,y,r,pose,opacity);
  if(bambooSprites(def))return paintBamboo(c,def,x,y,r,pose,opacity);
  if(hasClockworkSprites(def))return paintClockworkSprite(c,def,x,y,r,pose,opacity);
  if(hasHavocSprites(def))return paintHavocSprite(c,def,x,y,r,pose,opacity);

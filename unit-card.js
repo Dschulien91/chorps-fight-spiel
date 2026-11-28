@@ -13,12 +13,12 @@ export function legendaryCost(def){
   return slots?`<span class="cost-legendary" title="Vom Gebäude belegte Plätze im Legendär-Limit">◈ ${slots} ${slots===1?'Legendärplatz':'Legendärplätze'}</span>`:'';
 }
 export function activeUnitEffects(u,p,time){
- const out=[],add=(name,text,until=Infinity,bad=false)=>{if(until>time)out.push({name,text,until,bad});};
+ const out=[],add=(name,text,until=Infinity,bad=false,race)=>{if(until>time)out.push({name,text,until,bad,race});};
  const labels={armor:'Rüstung',regen:'Heilung/s',damage:'Schaden',damageTaken:'Erlittener Schaden',attackSpeed:'Angriffstempo',moveSpeed:'Bewegungstempo',miss:'Fehlschlagchance',dot:'Schaden/s',reflect:'Reflexion',stun:'Betäubt',root:'Bewegungsunfähig',grounded:'Am Boden',ethereal:'Ätherisch'};
  for(const [name,s] of Object.entries(u.statuses||{})){
   const parts=[],negative=[];
   for(const [k,label] of Object.entries(labels))if(s[k]!==undefined&&s[k]!==false){const n=s.decay&&['damage','damageTaken','attackSpeed','moveSpeed'].includes(k)?1+(s[k]-1)*Math.max(0,(s.until-time)/(s.until-s.started)):s[k],factor=['damage','damageTaken','attackSpeed','moveSpeed'].includes(k);parts.push(label+': '+(typeof n==='boolean'?'ja':factor?Math.round((n-1)*100)+' %':['miss','reflect'].includes(k)?Math.round(n*100)+' %':cardNumber(n)));negative.push(['stun','root','grounded','dot','miss'].includes(k)||k==='damageTaken'&&n>1||['damage','attackSpeed','moveSpeed'].includes(k)&&n<1||['armor','regen'].includes(k)&&n<0);}
-  add(name,parts.join(' · ')||'Aktiver Fähigkeitseffekt',s.until,negative.some(Boolean));
+  add(name,parts.join(' · ')||'Aktiver Fähigkeitseffekt',s.until,negative.some(Boolean),s.source?.def?.race);
  }
  for(const [key,name,text,bad] of [
  ['sleepUntil','Schlaf','Unsichtbar und handlungsunfähig',true],['graniteUntil','Granite','+8 Rüstung',false],['hasteUntil','Haste','+100 % Bewegungstempo',false],['stunnedUntil','Betäubung','Kann sich nicht bewegen oder angreifen',true],['sunderUntil','Rüstungsbruch','−4 Rüstung',true],['slowUntil','Verlangsamung','−40 % Bewegungstempo',true],['weakenUntil','Schwächung','Verringerter Angriffsschaden',true],['fatigueUntil','Erschöpfung','Langsamere Angriffe',true],['burnUntil','Brennen','20 Zauberschaden/s',true],['leechUntil','Lebensraub','Heilt durch Angriffe',false],['revealedUntil','Aufgedeckt','Für Gegner sichtbar',true],['forcedUntil','Erzwungenes Ziel','Zielwahl vorgegeben',true]])add(name,text,u[key]||0,bad);
@@ -39,9 +39,9 @@ export function activeUnitEffects(u,p,time){
  }
  return out;
 }
-function effectIcons(effects){return effects.length?effects.map(e=>`<button type="button" class="active-effect ${e.bad?'debuff':'buff'}" title="${cardEscape(e.name+' — '+e.text)}" aria-label="${cardEscape((e.bad?'Debuff: ':'Buff: ')+e.name+' — '+e.text)}">${abilityImage({name:e.name,text:e.text})}<span>${e.bad?'−':'+'}</span><small data-effect-until="${e.until}"></small></button>`).join(''):'<span class="no-effects">Keine aktiven Effekte</span>';}
+function effectIcons(effects){return effects.length?effects.map(e=>`<button type="button" class="active-effect ${e.bad?'debuff':'buff'}" title="${cardEscape(e.name+' — '+e.text)}" aria-label="${cardEscape((e.bad?'Debuff: ':'Buff: ')+e.name+' — '+e.text)}">${abilityImage({name:e.name.replace(/^aura(?:-dot)?-/,''),text:e.text,race:e.race})}<span>${e.bad?'−':'+'}</span><small data-effect-until="${e.until}"></small></button>`).join(''):'<span class="no-effects">Keine aktiven Effekte</span>';}
 function effectStrip(u,p,time){if(!u)return '';return `<section class="active-effects"><h4>Buffs & Debuffs</h4><div class="effect-icons">${effectIcons(activeUnitEffects(u,p,time))}</div></section>`;}
-function refreshEffects(host,u,p,time){const el=host.querySelector('.effect-icons');if(!el)return;const effects=activeUnitEffects(u,p,time),key=JSON.stringify(effects.map(e=>[e.name,e.bad]));if(el.dataset.effects!==key){el.innerHTML=effectIcons(effects);el.dataset.effects=key;}for(const [i,button] of [...el.querySelectorAll('.active-effect')].entries()){const e=effects[i],label=button.querySelector('[data-effect-until]'),until=e.until;button.title=e.name+' — '+e.text;button.setAttribute('aria-label',(e.bad?'Debuff: ':'Buff: ')+button.title);label.dataset.effectUntil=until;label.textContent=Number.isFinite(until)?Math.ceil(Math.max(0,until-time))+'s':'∞';}}
+function refreshEffects(host,u,p,time){const el=host.querySelector('.effect-icons');if(!el)return;const effects=activeUnitEffects(u,p,time),key=JSON.stringify(effects.map(e=>[e.name,e.bad,e.race]));if(el.dataset.effects!==key){el.innerHTML=effectIcons(effects);el.dataset.effects=key;}for(const [i,button] of [...el.querySelectorAll('.active-effect')].entries()){const e=effects[i],label=button.querySelector('[data-effect-until]'),until=e.until;button.title=e.name+' — '+e.text;button.setAttribute('aria-label',(e.bad?'Debuff: ':'Buff: ')+button.title);label.dataset.effectUntil=until;label.textContent=Number.isFinite(until)?Math.ceil(Math.max(0,until-time))+'s':'∞';}}
 export function unitCardValues(u,live=null,player=null,time=0){
   const hp=Math.max(0,live?.hp??u.hp),maxHP=live?.maxHP??u.hp;
   const maxMana=Math.max(0,u.mana||0),mana=Math.min(maxMana,Math.max(0,live?.mana??maxMana));

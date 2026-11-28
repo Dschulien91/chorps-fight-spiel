@@ -1,3 +1,7 @@
+import {tideWeapon} from './tide-art.js';
+import {drawTideTrail} from './tide-effects.js';
+import {drawBlightedTrail} from './blighted-effects.js';
+import {blightedWeapon} from './blighted-art.js';
 import {bambooWeapon} from './bamboo-art.js';
 import {drawBambooTrail} from './bamboo-effects.js';
 import { projectilePlacement, projectileReleaseDelay } from './projectile-art.js';
@@ -23,7 +27,7 @@ export function weaponEffect(source,target,attackType,ranged=true,game){
   const life=ranged?Math.min(.95,Math.max(50,distance)/style.speed+.055):.22;
   const delay=ranged?projectileReleaseDelay(source):0;
   const placement=ranged?projectilePlacement(source,target,game,delay):{};
-  return {...placement,type:ranged?'shot':'slash',attackType,spell:bambooWeapon(source.def)||clockwork||sunbornWeapon(source.def)||havocWeapon(source.def),sourceId:source.id,targetId:target.id,end:target.type==='castle'?{type:'castle'}:undefined,x:source.x,y:source.y,tx:target.x,ty:target.y,team:source.team,life:life+delay,maxLife:life};
+  return {...placement,type:ranged?'shot':'slash',attackType,spell:tideWeapon(source.def)||blightedWeapon(source.def)||bambooWeapon(source.def)||clockwork||sunbornWeapon(source.def)||havocWeapon(source.def),sourceId:source.id,targetId:target.id,end:target.type==='castle'?{type:'castle'}:undefined,x:source.x,y:source.y,tx:target.x,ty:target.y,team:source.team,life:life+delay,maxLife:life};
 }
 function fxStroke(c,points,color,width){
   c.beginPath();c.moveTo(...points[0]);
@@ -36,7 +40,7 @@ function fxDot(c,x,y,r,color){
 export function drawWeapon(c,e){
   const style=weaponStyles[e.attackType]||weaponStyles.Normal;
   const p=Math.max(0,Math.min(1,1-e.life/e.maxLife)),dx=e.tx-e.x,dy=e.ty-e.y;
-  if(e.spell&&(drawBambooTrail(c,e,p)||drawClockworkTrail(c,e,p)||drawSunbornTrail(c,e,p)||drawHavocTrail(c,e,p)))return;
+  if(e.spell&&(drawTideTrail(c,e,p)||drawBlightedTrail(c,e,p)||drawBambooTrail(c,e,p)||drawClockworkTrail(c,e,p)||drawSunbornTrail(c,e,p)||drawHavocTrail(c,e,p)))return;
  if(e.type==='slash'&&drawClockworkPulse(c,e.spell,e.tx,e.ty,p))return;
   c.save();c.lineCap='round';
   if(e.type==='slash'){

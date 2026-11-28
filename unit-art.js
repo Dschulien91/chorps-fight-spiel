@@ -1,3 +1,5 @@
+import {tideRadius} from './tide-art.js';
+import {blightedRadius} from './blighted-art.js';
 import {bambooBodyRadius} from './bamboo-art.js';
 import { factionArtwork } from './faction-art.js';
 import { drawFieldKit } from './field-kits.js';
@@ -76,6 +78,8 @@ const formedUnitRadius = {
   elementlord:31,
 };
 export function unitVisualRadius(u){
+ const marineRadius=tideRadius(u);if(marineRadius!==undefined)return marineRadius;
+ if(u?.race==='Blighted'&&blightedRadius(u)!==undefined)return blightedRadius(u);
  const bambooRadius=bambooBodyRadius(u);if(bambooRadius!==undefined)return bambooRadius;
   const form=DATA.units[u.id]?.name===u.name?artForms[u.id]:undefined;
   return Object.hasOwn(unitRadii,u.name)?unitRadii[u.name]:formedUnitRadius[form]??21;

@@ -244,7 +244,10 @@ export class Game {
     if((spell||absolute||source?.effect)&&source?.type==='building'&&source.team!==target.team&&blockBuildingEffect(this,target,source,absolute))return;
     let armor=(target.armor||0)+modifiers(this,target).armor-(target.sunderUntil>this.time?4:0);
     const blight=target.type==='unit'&&this.buildings.some(b=>b.hp>0&&b.buildLeft<=0&&b.enabled&&!(b.disabledUntil>this.time)&&b.team!==target.team&&b.def.name==='Eye of Blight');
-    if(blight)armor-=6;
+    if(blight){
+      armor-=6;
+      if((target.blightVisualAt??0)<=this.time){emitAbilityImpact(this,target,'Gaze of Blight');target.blightVisualAt=this.time+2.5;}
+    }
     const attackType=spell?'Spells':source?.def?.attackType||source?.attackType||'Normal';
     const armorType=target.type==='unit'?target.def.armorType:'Fortified';
     if(!absolute&&modifiers(this,target).ethereal){if(!spell&&!['Magic','Spells'].includes(attackType))return;amount*=1.66;}
@@ -552,7 +555,7 @@ export class Game {
     const choices=b.def.name==='Tomes of Summoning'?['Primordial Downpour','Starstone Barrage']:b.def.name==='Mythic Totem'?['Stillness Totem','Mending Totem','Stamina Totem']:[];
     if(choices.includes(command)){if(b.def.name==='Mythic Totem'&&this.buildings.some(v=>v!==b&&v.owner===b.owner&&v.hp>0&&(v.def.name===command||v.mode===command)))return {error:'Diese Totem-Kategorie existiert bereits.'};b.mode=command;return {ok:true};}
     if(b.def.name==='Well of Anguish'&&command==='store'){b.storeCharges=!b.storeCharges;return {ok:true};}
-    if(b.def.name==='Well of Anguish'&&command==='burst'){let fired=0;while(b.charges>0){const target=this.liveUnits(1-b.team).filter(v=>this.view(b.owner).visible(v)).sort((a,c)=>a.hp-c.hp)[0];if(!target)break;this.hit(target,160,b,true);if(target.hp<=0)this.summon({...b,lane:target.lane},'ghost',target.x,target.y);b.charges--;fired++;}return fired?{ok:true}:{error:'Keine Ladung oder kein sichtbares Ziel.'};}
+    if(b.def.name==='Well of Anguish'&&command==='burst'){let fired=0;while(b.charges>0){const target=this.liveUnits(1-b.team).filter(v=>this.view(b.owner).visible(v)).sort((a,c)=>a.hp-c.hp)[0];if(!target)break;emitSpellTrail(this,b,target,'Touch of Anguish');emitAbilityImpact(this,target,'Touch of Anguish');this.hit(target,160,b,true);if(target.hp<=0)this.summon({...b,lane:target.lane},'ghost',target.x,target.y);b.charges--;fired++;}return fired?{ok:true}:{error:'Keine Ladung oder kein sichtbares Ziel.'};}
     if(b.def.name==='Flurryveil Spring'&&command==='detonate'){if((b.detonateAt||0)>this.time)return {error:'Winter’s Fury lädt noch auf.'};const snow=(this.snow||[]).filter(s=>s.owner===b.id&&(!point||Math.hypot(s.x-point.x,s.y-point.y)<100));if(!snow.length)return {error:'An dieser Stelle liegt kein eigener Schnee.'};for(const patch of snow)emitAbilityImpact(this,patch,'Winter’s Fury');for(const v of this.liveUnits(1-b.team))if(snow.some(s=>Math.hypot(v.x-s.x,v.y-s.y)<100))this.hit(v,350,b,true);this.snow=this.snow.filter(s=>!snow.includes(s));b.detonateAt=this.time+20;return {ok:true};}
     return {error:'Unbekannter Gebäudebefehl.'};
   }
@@ -570,7 +573,7 @@ export class Game {
     if(b.cooldown<=0&&['Arcane Wreckage','Nameless One','Skull Heap','Skull Altar'].includes(name)){
       if(name.startsWith('Skull ')){const corpse=this.corpses.find(c=>c.expiresAt>this.time);if(corpse&&this.units.length<RULES.maxUnits){const key=name==='Skull Heap'?(this.random()<.1?'skeleton2':'skeleton1'):(this.random()<.5?'skeleton2':'skeleton3');if(this.summon({...b,lane:corpse.lane},key,corpse.x,corpse.y)){this.corpses.splice(this.corpses.indexOf(corpse),1);b.cooldown=12;}}return;}
       const target=this.pick(this.spellTargets(b).filter(u=>name!=='Nameless One'||!isAirborne(this,u)));if(!target)return;
-      if(name==='Nameless One'){for(let i=0;i<6;i++){const a=i*Math.PI/3,t=this.summon({...b,lane:target.lane},'tentacle',target.x+Math.cos(a)*45,target.y+Math.sin(a)*45);if(t)t.cageTarget=target.id;}b.cooldown=12;return;}
+      if(name==='Nameless One'){emitSpellTrail(this,b,target,'Uncanny Cage');emitAbilityImpact(this,target,'Uncanny Cage');for(let i=0;i<6;i++){const a=i*Math.PI/3,t=this.summon({...b,lane:target.lane},'tentacle',target.x+Math.cos(a)*45,target.y+Math.sin(a)*45);if(t)t.cageTarget=target.id;}b.cooldown=12;return;}
       const effect=Math.floor(this.random()*8);b.cooldown=10;
       if(effect===0)this.hit(target,120,b,true);
       if(effect===1)status(this,target,'wreckage-stun',{stun:true},3,b);
@@ -603,7 +606,7 @@ export class Game {
     if(b.def.name==='Lantern of the Mirage'&&b.cooldown<=0){const allies=this.liveUnits(b.team);const target=this.pick(allies.filter(u=>u.maxHP-u.hp>200))||this.pick(allies.filter(u=>u.hp<u.maxHP))||this.pick(allies.filter(u=>(u.mana||0)<u.def.mana));if(target){applyHealing(this,target,170,b);target.mana=Math.min(target.def.mana||0,(target.mana||0)+40);b.cooldown=5;}}
     if(b.def.name==='Well of Anguish'){
       if(b.cooldown<=0){b.charges=(b.charges||0)+1;b.cooldown=5;}
-      if(!b.storeCharges&&b.charges>0){const target=this.liveUnits(1-b.team).filter(v=>this.view(b.owner).visible(v)).sort((a,c)=>a.hp-c.hp)[0];if(target){this.hit(target,160,b,true);if(target.hp<=0)this.summon({...b,lane:target.lane},'ghost',target.x,target.y);b.charges--;}}
+      if(!b.storeCharges&&b.charges>0){const target=this.liveUnits(1-b.team).filter(v=>this.view(b.owner).visible(v)).sort((a,c)=>a.hp-c.hp)[0];if(target){emitSpellTrail(this,b,target,'Touch of Anguish');emitAbilityImpact(this,target,'Touch of Anguish');this.hit(target,160,b,true);if(target.hp<=0)this.summon({...b,lane:target.lane},'ghost',target.x,target.y);b.charges--;}}
     }
     if(b.def.name==='Magma Vent'){
       if(b.cooldown<=0){const sight=this.view(b.owner);const target=this.pick(this.liveUnits(1-b.team).filter(u=>sight.visible(u)));if(target){b.burst={x:target.x,y:target.y,left:2.75,team:b.team};b.cooldown=12;}}

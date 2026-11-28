@@ -1,3 +1,5 @@
+import {tideAbilityIcon} from './tide-art.js';
+import {blightedAbilityIcons} from './blighted-icons.js';
 import { DATA } from './data.js';
 const abilityNames=[...new Set(DATA.abilities.map(a=>a.name))].sort();
 const abilityIconCache=new Map();
@@ -41,7 +43,9 @@ export function abilityTheme(a){
  themeCache.set(name,kind);return kind;
 }
 export function abilityIcon(a){
- const name=typeof a==='string'?a:a.name;if(abilityIconCache.has(name))return abilityIconCache.get(name);
+ const tideIcon=tideAbilityIcon(a);if(tideIcon)return tideIcon;
+ const name=typeof a==='string'?a:a.name;if(a.race==='Blighted' && Object.hasOwn(blightedAbilityIcons,name))return blightedAbilityIcons[name];
+ if(abilityIconCache.has(name))return abilityIconCache.get(name);
  const kind=abilityTheme(a);
  let hash=0;for(const c of name)hash=(Math.imul(hash,31)+c.charCodeAt(0))>>>0;
  const index=abilityNames.indexOf(name)>=0?abilityNames.indexOf(name):hash%512;

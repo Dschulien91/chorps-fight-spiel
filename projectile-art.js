@@ -1,3 +1,5 @@
+import {tideDuration,tideWeapon,tideOrigin,hasTideSprites} from './tide-art.js';
+import {blightedSprites,blightedWeapon,blightedOrigin,blightedRelease} from './blighted-art.js';
 import {bambooAttackDuration,bambooOrigin,bambooSprites,bambooWeapon} from './bamboo-art.js';
 import { isAirborne } from './flight.js';
 import { frostAttackDuration } from './frostmark-sprites.js';
@@ -45,6 +47,8 @@ function muzzleFor(def){
  return null;
 }
 export function projectileReleaseDelay(source){
+ if(source.type==='unit'&&tideWeapon(source.def))return tideDuration(source)*.5;
+ if(source.type==='unit'&&blightedWeapon(source.def))return blightedRelease;
  if(source.type==='unit'&&bambooWeapon(source.def))return bambooAttackDuration(source)*.5;
  if(source.type!=='unit'||(!muzzleFor(source.def)&&!clockworkMuzzle(source.def,0)))return 0;
  return source.def.race==='Sunborn'?sunbornAttackRelease:frostAttackDuration(source)*.5;
@@ -54,7 +58,7 @@ function projectileRadius(unit){
  return projectileRadii.get(unit.def);
 }
 function projectileFlightLift(unit,time){
- if(['Sunhawk Rider','Cinder Wyrm','Whirlwing','Rotorcraft','Mist Ship'].includes(unit.def.name))return unitPose(unit,time).lift||0;
+ if(['Sunhawk Rider','Cinder Wyrm','Whirlwing','Rotorcraft','Mist Ship','Winged Eel','Winged Undertow Eel','Ghost of Sorrow','Gloom Drake','Abyssal Drake'].includes(unit.def.name))return unitPose(unit,time).lift||0;
  // Field-kit fliers have an illustrated airborne silhouette.
  return isAirborne({time},unit)&&unit.def.race!=='Frostmark'?.18:0;
 }
@@ -91,6 +95,16 @@ export function projectilePlacement(source,target,game,delay=0,fromImpact=false,
  const clockworkHeading=unitHeading(yaw),mechanism=clockworkMuzzle(source.def,clockworkHeading,clockworkCast);
  let dx=0,dy=0;
  if(fromImpact)dy=projectileBodyHeight(source,map,time);
+ else if(source.def?.race==='Tidecallers'&&(source.type==='building'||hasTideSprites(source.def))){
+   const r=projectileRadius(source)*unitGroundScale(map,source.x,source.y);
+   const origin=tideOrigin(source,target,r,time);
+   dx=origin.x-source.x;dy=origin.y-source.y;
+ }
+ else if(source.def?.race==='Blighted'&&(source.type==='building'||blightedSprites(source.def))){
+   const radius=projectileRadius(source)*unitGroundScale(map,source.x,source.y);
+   const origin=blightedOrigin(source,target,radius,time);
+   dx=origin.x-source.x;dy=origin.y-source.y;
+ }
  else if(source.def?.race==='Bamboo Dominion'&&(source.type==='building'||bambooSprites(source.def))){
    const r=projectileRadius(source)*unitGroundScale(map,source.x,source.y);
    const origin=bambooOrigin(source,target,r,clockworkCast,time);

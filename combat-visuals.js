@@ -1,3 +1,5 @@
+import {drawTidePulse,drawTideTrail} from './tide-effects.js';
+import {drawBlightedPulse,drawBlightedTrail} from './blighted-effects.js';
 import {drawBambooPulse,drawBambooTrail} from './bamboo-effects.js';
 import {projectilePlacement,projectileReleaseDelay} from './projectile-art.js';
 import {drawClockworkPulse,drawClockworkTrail} from './clockwork-effects.js';
@@ -44,17 +46,17 @@ export function emitStatus(g,u,key,values,source){
 export function drawCombatEffect(c,e){
  if(!e.type.startsWith('combat-'))return false;
  const progress=1-e.life/e.maxLife;c.save();c.globalAlpha=Math.min(1,e.life*3);c.strokeStyle=e.color;c.fillStyle=e.color;c.lineWidth=2;
- if(e.type==='combat-impact'){if(!(e.race==='Bamboo Dominion'&&drawBambooPulse(c,e.spell,e.x,e.y,progress))&&!drawClockworkPulse(c,e.spell,e.x,e.y,progress)&&!drawSunbornPulse(c,e.spell,e.x,e.y,progress)&&!drawHavocPulse(c,e.spell,e.x,e.y,progress)&&!drawNamedPulse(c,e.spell,e.x,e.y,progress)&&!drawBambooPulse(c,e.spell,e.x,e.y,progress))drawAbilityPulse(c,e.theme,e.x,e.y,progress);}
+ if(e.type==='combat-impact'){if(!((e.race==='Tidecallers'||e.spell?.startsWith('Tidecaller '))&&drawTidePulse(c,e.spell.replace(/^Tidecaller /,''),e.x,e.y,progress))&&!drawBlightedPulse(c,e.spell,e.x,e.y,progress,e.race)&&!(e.race==='Bamboo Dominion'&&drawBambooPulse(c,e.spell,e.x,e.y,progress))&&!drawClockworkPulse(c,e.spell,e.x,e.y,progress)&&!drawSunbornPulse(c,e.spell,e.x,e.y,progress)&&!drawHavocPulse(c,e.spell,e.x,e.y,progress)&&!drawNamedPulse(c,e.spell,e.x,e.y,progress)&&!drawBambooPulse(c,e.spell,e.x,e.y,progress))drawAbilityPulse(c,e.theme,e.x,e.y,progress);}
  else if(e.type==='combat-number'){
   if(e.kind==='status'){
-    if(!(e.race==='Bamboo Dominion'&&drawBambooPulse(c,e.label,e.x,e.y,progress))&&!drawClockworkPulse(c,e.label,e.x,e.y,progress)&&!drawSunbornPulse(c,e.label,e.x,e.y,progress)&&!drawHavocPulse(c,e.label,e.x,e.y,progress)&&!drawNamedPulse(c,e.label,e.x,e.y,progress)&&!drawBambooPulse(c,e.label,e.x,e.y,progress))drawAbilityPulse(c,e.theme,e.x,e.y,progress);
+    if(!(e.race==='Tidecallers'&&drawTidePulse(c,e.label,e.x,e.y,progress))&&!drawBlightedPulse(c,e.label,e.x,e.y,progress,e.race)&&!(e.race==='Bamboo Dominion'&&drawBambooPulse(c,e.label,e.x,e.y,progress))&&!drawClockworkPulse(c,e.label,e.x,e.y,progress)&&!drawSunbornPulse(c,e.label,e.x,e.y,progress)&&!drawHavocPulse(c,e.label,e.x,e.y,progress)&&!drawNamedPulse(c,e.label,e.x,e.y,progress)&&!drawBambooPulse(c,e.label,e.x,e.y,progress))drawAbilityPulse(c,e.theme,e.x,e.y,progress);
     c.restore();return true;
   }
   if(e.theme)drawAbilityPulse(c,e.theme,e.x,e.y,progress);
   const y=e.y-25-progress*38;c.font='bold 12px Segoe UI';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#102119';
   const text=e.label||(e.kind==='heal'?'+':'−')+Math.max(1,Math.round(e.amount));c.strokeText(text,e.x,y);c.fillText(text,e.x,y);
   if(e.kind==='heal'){c.beginPath();c.arc(e.x,e.y,14+progress*24,0,Math.PI*2);c.strokeStyle=e.color;c.lineWidth=2;c.stroke();}
- }else if(e.spell&&(((e.spell!=='Salvo'||e.race==='Bamboo Dominion')&&drawBambooTrail(c,e,progress))||drawClockworkTrail(c,e,progress)||drawSunbornTrail(c,e,progress)||drawHavocTrail(c,e,progress)||drawNamedTrail(c,e,progress))){
+ }else if(e.spell&&(drawTideTrail(c,e,progress)||drawBlightedTrail(c,e,progress)||((e.spell!=='Salvo'||e.race==='Bamboo Dominion')&&drawBambooTrail(c,e,progress))||drawClockworkTrail(c,e,progress)||drawSunbornTrail(c,e,progress)||drawHavocTrail(c,e,progress)||drawNamedTrail(c,e,progress))){
   // The projectile has its own silhouette.
  }else if(e.theme){
   drawSpellTrail(c,e,progress);

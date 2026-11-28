@@ -1,3 +1,5 @@
+import {tideArtwork} from './tide-art.js';
+import {blightedArtwork} from './blighted-art.js';
 import {bambooArtwork} from './bamboo-art.js';
 import {DATA} from './data.js';
 import {frostmarkArt} from './frostmark-art.js';
@@ -6,7 +8,7 @@ import {clockworkArtwork} from './clockwork-art.js';
 import {havocArt} from './havoc-art.js';
 import {hasUnitSprites} from './unit-sprites.js';
 
-export const factionArtwork=def=>bambooArtwork(def)||clockworkArtwork(def)||havocArt(def)||sunbornArt(def)||frostmarkArt(def);
+export const factionArtwork=def=>blightedArtwork(def)||tideArtwork(def)||bambooArtwork(def)||clockworkArtwork(def)||havocArt(def)||sunbornArt(def)||frostmarkArt(def);
 
 // Include upgrades and require both a portrait and an atlas for each unit.
 const completeArtRaces=Object.freeze(DATA.races.filter(race=>{

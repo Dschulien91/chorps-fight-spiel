@@ -1,0 +1,17 @@
+export const blightedAbilityIcons={
+  "Mythic Ward": "art/blighted/icons/mythic-ward.webp",
+  "Malevolent Boughs": "art/blighted/icons/malevolent-boughs.webp",
+  "Brake of Thorns": "art/blighted/icons/brake-of-thorns.webp",
+  "Vengeful Boughs": "art/blighted/icons/vengeful-boughs.webp",
+  "Dusk Sphere": "art/blighted/icons/dusk-sphere.webp",
+  "Gaze of Blight": "art/blighted/icons/gaze-of-blight.webp",
+  "Hurry": "art/blighted/icons/hurry.webp",
+  "Uncanny Cage": "art/blighted/icons/uncanny-cage.webp",
+  "Beguilement": "art/blighted/icons/beguilement.webp",
+  "Dusk Bolt": "art/blighted/icons/dusk-bolt.webp",
+  "Unleashed Brimfire": "art/blighted/icons/unleashed-brimfire.webp",
+  "Witching-Hour Draught": "art/blighted/icons/witching-hour-draught.webp",
+  "Cremate": "art/blighted/icons/cremate.webp",
+  "Blight": "art/blighted/icons/blight.webp",
+  "Touch of Anguish": "art/blighted/icons/touch-of-anguish.webp",
+};

@@ -1,3 +1,4 @@
+import {tideCastRelease} from './tide-art.js';
 import {classicWidth} from './map-size.js';
 import {hasUnitSprites,hasSunbornSprites} from './unit-sprites.js';
 import {bambooRelease} from './bamboo-art.js';
@@ -96,7 +97,7 @@ export function abilityTick(g,u,dt){
    case 'Summon Crayfish':case "Woodland's Help":case "Woodland's Ward":case "Hag's Circle":{
     if(!target)break;const lobster=a.name==='Summon Crayfish',harpy=a.name==="Hag's Circle",trees=a.name==="Woodland's Ward",count=harpy?7:trees?5:2;
     if(g.units.length+count>g.unitLimit)break;
-    for(let i=0;i<count;i++){const def={id:'summoned-'+a.name,race:u.def.race,name:harpy?'Circle Harpy':lobster?'Lobster':'Treant',hp:harpy?150:lobster?390:400,min:harpy?144:lobster?20:25,max:harpy?144:lobster?30:35,attackType:harpy?'Spells':'Normal',armorType:lobster?'Heavy':'Medium',armor:2,range:harpy?450:100,targets:harpy?'all':'melee ground',cooldown:1.5,speed:270,regen:0,mana:0,manaRegen:0,abilities:'VorlÃƒÂ¤ufige BeschwÃƒÂ¶rungswerte',flying:harpy,harpy,lobster};const v=g.spawn(u,def);if(v){v.summoned=true;v.x=u.x+Math.cos(i*Math.PI*2/count)*45;v.y=u.y+Math.sin(i*Math.PI*2/count)*45;if(harpy)v.expiresAt=g.time+15;if(trees){status(g,v,'tree-growth',{stun:true},3,u);g.moveBlockers?.push(v);}}}
+    for(let i=0;i<count;i++){const def={id:'summoned-'+a.name,race:u.def.race,name:harpy?'Circle Harpy':lobster?'Lobster':'Treant',hp:harpy?150:lobster?390:400,min:harpy?144:lobster?20:25,max:harpy?144:lobster?30:35,attackType:harpy?'Spells':'Normal',armorType:lobster?'Heavy':'Medium',armor:2,range:harpy?450:100,targets:harpy?'all':'melee ground',cooldown:1.5,speed:270,regen:0,mana:0,manaRegen:0,abilities:'VorlÃƒÂ¤ufige BeschwÃƒÂ¶rungswerte',flying:harpy,harpy,lobster};const v=g.spawn(u,def);if(v){v.summoned=true;v.x=u.x+Math.cos(i*Math.PI*2/count)*45;v.y=u.y+Math.sin(i*Math.PI*2/count)*45;if(lobster)emitAbilityImpact(g,v,'Summon Crayfish');if(harpy)v.expiresAt=g.time+15;if(trees){status(g,v,'tree-growth',{stun:true},3,u);g.moveBlockers?.push(v);}}}
     used=true;break;}
    case 'Thunder Wave':case 'Rime Salvo':{if(!target)break;const own=g.liveUnits(u.team).filter(v=>v.owner===u.owner);const count=word=>own.filter(v=>v.def.name.includes(word)).length;const rime=a.name==='Rime Salvo',missiles=rime?5+2*count('Tide'):Math.floor(2+.33*count('Thunder')),amount=rime?Math.min(450,225+75*count('Stone')):Math.min(300,75+75*count('Flame'));for(let i=0;i<missiles;i++){const v=foes[i%foes.length];damage(v,amount);if(rime)for(const w of foes.filter(w=>adist(w,v)<100)){if(w!==v)damage(w,75);debuff(w,{moveSpeed:.7,attackSpeed:.7},6);}}used=true;break;}
    case 'Thunderous Bellow':if(target){getAllies().forEach(v=>debuff(v,{damage:1.25},20));used=true;}break;
@@ -119,7 +120,7 @@ export function abilityTick(g,u,dt){
    case 'Bramblebind':{const list=foes.filter(v=>!isAirborne(g,v)).slice(0,anum(text,/Roots (\d+) ground/,1));list.forEach(v=>debuff(v,{stun:true,dot:anum(text,/deals (\d+) spell/)},anum(text,/for (\d+)s/,10)));used=!!list.length;break;}
    case 'Overrun':if(target){debuff(target,{dot:20},10);target.overrunOwner=u.owner;used=true;}break;
    case 'Sunbeam Strike':{const list=foes.filter(v=>isAirborne(g,v)).slice(0,4);if(list.length)visualTarget=list[0];list.forEach(v=>{damage(v,80);debuff(v,{stun:true},4);});used=!!list.length;break;}
-   case 'Stampede':case 'Brake of Thorns':{const list=foes.filter(v=>!isAirborne(g,v)&&(a.name==='Stampede'?adist(u,v)<100:target&&inCone(u,target,v)));list.forEach(v=>{damage(v,a.name==='Stampede'?75:250);debuff(v,{stun:true},3.5);});used=!!list.length;break;}
+   case 'Stampede':case 'Brake of Thorns':{const list=foes.filter(v=>!isAirborne(g,v)&&(a.name==='Stampede'?adist(u,v)<100:target&&inCone(u,target,v)));list.forEach(v=>{if(a.name==='Brake of Thorns'){emitSpellTrail(g,u,v,a.name,.16);emitAbilityImpact(g,v,a.name);}damage(v,a.name==='Stampede'?75:250);debuff(v,{stun:true},3.5);});used=!!list.length;break;}
    case 'Chambered Round': {
     const nearby=foes.filter(v=>adist(u,v)<100);
     nearby.forEach(v=>damage(v,270));
@@ -135,7 +136,7 @@ export function abilityTick(g,u,dt){
     break;
    }
    case 'Rime Burst':if(target){foes.filter(v=>adist(v,target)<100).forEach(v=>{damage(v,v===target?145:75);debuff(v,{moveSpeed:.7,attackSpeed:.7},6);});used=true;}break;
-   case 'Cleanse':if(target){clearEffects(target);target.mana=Math.max(0,(target.mana||0)-200);debuff(target,{moveSpeed:.2,attackSpeed:.2,decay:true},10);used=true;}break;
+   case 'Cleanse':if(target){if(u.def.race==='Tidecallers'){visualTarget=target;emitSpellTrail(g,u,target,'Tidecaller Cleanse',tideCastRelease);emitAbilityImpact(g,target,'Tidecaller Cleanse');}clearEffects(target);target.mana=Math.max(0,(target.mana||0)-200);debuff(target,{moveSpeed:.2,attackSpeed:.2,decay:true},10);used=true;}break;
    case 'Salvo':{const v=g.pick(foes.filter(v=>isAirborne(g,v)));if(v){visualTarget=v;emitSpellTrail(g,u,v,a.name,u.def.race==='Bamboo Dominion'?bambooRelease:clockworkCastRelease);damage(v,85);used=true;}break;}
    case 'Brainjumbler Bomb':{
     const ground=foes.filter(v=>!isAirborne(g,v));
@@ -182,13 +183,13 @@ export const activeAbilityNames=new Set(['Divine Grace','Endless Pilgrimage','Su
 export function defensiveAmount(g,target,amount,source,spell,absolute){
  if(absolute||amount<=0)return amount;
  const texts=abilitiesOf(target).map(a=>a.text).join('\n');
- if(spell){if(target.def?.name==='Mist Ship')emitAbilityImpact(g,target,'The Finest Workmanship');if(target.def?.name==='Iron Automaton')emitAbilityImpact(g,target,'Spiritless Machine');if(target.def?.abilities?.includes('Mythic Ward'))emitAbilityImpact(g,target,hasSunbornSprites(target.def)?'Sunborn Mythic Ward':target.def.race==='Havoc'?'Havoc Mythic Ward':target.def.race==='Clockwork'?'Clockwork Mythic Ward':'Mythic Ward');if(target.def?.abilities?.includes('Sunborn Arms'))emitAbilityImpact(g,target,'Sunborn Arms');if(target.def?.wisp)return 0;if(target.dynamo)amount*=.85;if(target.wildProtection)amount*=.5;const reductions=[...texts.matchAll(/spell damage taken (?:by (?:them|that unit) )?is (?:also )?reduced by (\d+)%/gi)].map(m=>Number(m[1])/100);const ward=texts.match(/Melee and spell damage taken are reduced by (\d+)% and (\d+)%/);amount*=1-Math.max(ward?Number(ward[2])/100:0,...reductions);}
+ if(spell){if(target.def?.race==='Tidecallers'&&target.def.abilities?.includes('Gooey'))emitAbilityImpact(g,target,'Tidecaller Gooey');if(target.def?.name==='Mist Ship')emitAbilityImpact(g,target,'The Finest Workmanship');if(target.def?.name==='Iron Automaton')emitAbilityImpact(g,target,'Spiritless Machine');if(target.def?.abilities?.includes('Mythic Ward'))emitAbilityImpact(g,target,hasSunbornSprites(target.def)?'Sunborn Mythic Ward':target.def.race==='Havoc'?'Havoc Mythic Ward':target.def.race==='Clockwork'?'Clockwork Mythic Ward':'Mythic Ward');if(target.def?.abilities?.includes('Sunborn Arms'))emitAbilityImpact(g,target,'Sunborn Arms');if(target.def?.wisp)return 0;if(target.dynamo)amount*=.85;if(target.wildProtection)amount*=.5;const reductions=[...texts.matchAll(/spell damage taken (?:by (?:them|that unit) )?is (?:also )?reduced by (\d+)%/gi)].map(m=>Number(m[1])/100);const ward=texts.match(/Melee and spell damage taken are reduced by (\d+)% and (\d+)%/);amount*=1-Math.max(ward?Number(ward[2])/100:0,...reductions);}
  else{
   if(target.def?.lobster&&g.random()<.5)amount=Math.max(5,amount-35);
   if(target.wildProtection&&g.random()<.4)amount=Math.max(0,amount-40);
   if(target.clanBenediction===2&&g.random()<.3)return 0;
   const dodge=[...texts.matchAll(/directly target this unit have an? (\d+)% chance to do no damage/g)].map(m=>Number(m[1])/100);
-  if(g.random()<Math.max(0,...dodge)){const dodgeName=abilitiesOf(target).find(a=>['Swiftfooted','Sunborn Arms','Merry','Sloshed','Hammered'].includes(a.name))?.name;emitAbilityImpact(g,target,dodgeName||'Evasion');return 0;}
+  if(g.random()<Math.max(0,...dodge)){const dodgeName=abilitiesOf(target).find(a=>['Swiftfooted','Sunborn Arms','Merry','Sloshed','Hammered','Gooey'].includes(a.name))?.name;emitAbilityImpact(g,target,dodgeName||'Evasion');return 0;}
   const flat=Math.max(0,...[...texts.matchAll(/(?:Attack|attack) damage taken is reduced by (\d+)/g)].map(m=>Number(m[1])));
   if(flat&&target.def?.race==='Clockwork'){
    const protection=abilitiesOf(target).find(a=>a.name.endsWith('Armorplate'));
@@ -205,7 +206,7 @@ export function attackBonus(g,u,target,damage){
  const glancing=text.match(/(\d+)% chance to be a glancing blow that deals (\d+)% less damage/);if(glancing&&g.random()<Number(glancing[1])/100){damage*=1-Number(glancing[2])/100;if(u.def?.race==='Bamboo Dominion')emitAbilityImpact(g,u,abilitiesOf(u).find(a=>['Merry','Sloshed','Hammered'].includes(a.name))?.name);}
  if(u.wakingStrike){damage*=2;u.wakingStrike=false;}
  if(u.cloakStrike){damage+=u.cloakStrike;u.cloakStrike=0;}
- for(const m of text.matchAll(/(\d+)% chance to deal (\d+)% more damage/g))if(g.random()<Number(m[1])/100){damage*=1+Number(m[2])/100;if(hasUnitSprites(u.def))u.visualHeavy=true;if(!hasSunbornSprites(u.def))emitAbilityImpact(g,target,u.def?.abilities?.includes('Brutal Blow')?(u.def.race==='Havoc'?'Havoc Brutal Blow':'Brutal Blow'):'Critical Strike');}
+ for(const m of text.matchAll(/(\d+)% chance to deal (\d+)% more damage/g))if(g.random()<Number(m[1])/100){damage*=1+Number(m[2])/100;if(hasUnitSprites(u.def))u.visualHeavy=true;if(u.def.race==='Tidecallers')emitAbilityImpact(g,target,u.def.abilities?.includes('Fork-Spear Assault')?'Tidecaller Fork-Spear Assault':'Tidecaller Gorging Frenzy');else if(!hasSunbornSprites(u.def))emitAbilityImpact(g,target,u.def?.abilities?.includes('Brutal Blow')?(u.def.race==='Havoc'?'Havoc Brutal Blow':'Brutal Blow'):'Critical Strike');}
  if(target.type!=='unit')damage*=1+anum(text,/(?:[Aa]ttacks|and) deal (\d+)% more damage to buildings/)/100;
  if(target.type==='unit'&&isAirborne(g,target))damage*=1+anum(text,/Attacks deal (\d+)% more damage to air units/)/100;
  if(u.def.lobster&&g.random()<.1)damage*=3;if(u.def.harpy&&target.type!=='unit')damage*=.5;
@@ -244,18 +245,20 @@ export function onAbilityAttack(g,u,target,damage,actualDamage=damage){
   if(a.name==='Muck Toss'&&g.random()<.15)status(g,target,a.name,{miss:.9},4,u);
   if(a.name==='Thunder Strike'){const count=anum(t,/up to (\d+) targets/),amount=anum(t,/for (\d+) spell/);[target,...getFoes().filter(v=>v!==target&&adist(v,target)<180)].slice(0,count).forEach(v=>g.hit(v,amount*(v.type==='unit'?1:.5),u,true));}
   if(a.name==='Open Skies Directive'&&target.type==='unit'&&isAirborne(g,target)){const v=getFoes().find(v=>v!==target&&isAirborne(g,v)&&adist(v,target)<180);if(v){emitSpellTrail(g,target,v,a.name,0,true);g.hit(v,damage,u);}}
-  if(['Reeling Impact','Custom Shell'].includes(a.name))emitAbilityImpact(g,target,a.name);
-  if(a.name==='Dusk Bolt')g.hit(target,60,u,true);
+  if(u.def.race==='Tidecallers'&&['Fork-Spear Assault','Toxic Spit'].includes(a.name))emitAbilityImpact(g,target,'Tidecaller '+a.name);
+  if(a.name==='Tide Rush'&&target.type==='unit'&&isAirborne(g,target))emitAbilityImpact(g,target,'Tidecaller Tide Rush');
+  if(['Reeling Impact','Custom Shell','Dusk Sphere'].includes(a.name))emitAbilityImpact(g,target,a.name);
+  if(a.name==='Dusk Bolt'){emitSpellTrail(g,u,target,a.name);g.hit(target,60,u,true);}
   if(['Hard Steel','Penetrating Quarrels','Fire Jet','Whirling Blades','Dusk Bolt'].includes(a.name)){
    if(a.name==='Penetrating Quarrels')emitAbilityImpact(g,target,a.name);const dx=target.x-u.x,dy=target.y-u.y,len=Math.hypot(dx,dy)||1;for(const v of getFoes()){const along=((v.x-target.x)*dx+(v.y-target.y)*dy)/len,cross=Math.abs((v.x-target.x)*dy-(v.y-target.y)*dx)/len;if(v!==target&&!isAirborne(g,v)&&along>=0&&along<160&&cross<(a.name==='Whirling Blades'?25+along*.577:25)){
-     if(a.name==='Penetrating Quarrels')emitSpellTrail(g,target,v,a.name,0,true);
+     if(a.name==='Penetrating Quarrels'||a.name==='Dusk Bolt')emitSpellTrail(g,target,v,a.name,0,true);
      g.hit(v,a.name==='Dusk Bolt'?60:damage,u,a.name==='Dusk Bolt');
    }}}
   if((m=t.match(/splash to nearby( ground)? targets as (\w+) damage at (\d+)%/i))&&a.name!=='Titanic Sword'&&(a.name!=='Savage Gusts'||(target.type==='unit'&&isAirborne(g,target)))&&(a.name!=='Blanket Shelling'||target.type!=='unit'))splash(damage*Number(m[3])/100,m[2][0].toUpperCase()+m[2].slice(1),!!m[1]);
   if((m=t.match(/Attacks hit (\d+) (additional )?targets/))){const count=Number(m[1])-(m[2]?0:1),decay=1-anum(t,/bounce deals (\d+)% less/)/100;let previous=target;
    getFoes().filter(v=>v!==target&&adist(v,target)<180).slice(0,count).forEach((v,i)=>{
      if(a.name==='Charmed Lances')emitSpellTrail(g,u,v,a.name);
-     if(['Charmed Sphere','Ricochet Discs','Spine Spray','Flickering Lights','Tipsy Disc'].includes(a.name)||a.name==='Salvo'&&u.def.race==='Bamboo Dominion')emitSpellTrail(g,previous,v,a.name==='Salvo'?'Mist Ship Salvo':a.name,(i+1)*.12,true);
+     if(['Charmed Sphere','Ricochet Discs','Spine Spray','Flickering Lights','Tipsy Disc','Sweeping Exhale'].includes(a.name)||a.name==='Salvo'&&u.def.race==='Bamboo Dominion')emitSpellTrail(g,previous,v,a.name==='Salvo'?'Mist Ship Salvo':a.name,(i+1)*.12,true);
      g.hit(v,damage*decay**(i+1),u);previous=v;
    });}
   for(const proc of t.matchAll(/(?:Attacks |and a |and have a |and a |have a )?(\d+)% chance to deal an additional (\d+) (\w+) damage and stun the (?:main )?target for ([\d.]+)s/gi))if(g.random()<Number(proc[1])/100){g.hit(target,Number(proc[2]),{...u,def:{...u.def,attackType:proc[3].toLowerCase()==='spell'?'Spells':proc[3][0].toUpperCase()+proc[3].slice(1)}},proc[3].toLowerCase()==='spell');status(g,target,a.name,{stun:true},Number(proc[4]),u);}
@@ -272,7 +275,7 @@ export function onAbilityAttack(g,u,target,damage,actualDamage=damage){
   if((m=t.match(/(\d+)% chance to cover a unit or a building in ice/))&&g.random()<Number(m[1])/100){const duration=anum(t,/cannot move or attack for ([\d.]+)s/);if(target.type==='building'){if(!blockBuildingEffect(g,target,u)){disableBuilding(g,target,g.time+duration,u);target.frozenVisualUntil=Math.min(target.disabledUntil||0,g.time+duration);status(g,target,a.name,{dot:anum(t,/take (\d+) spell damage every second/)},duration,u);}}else status(g,target,a.name,{stun:true,dot:anum(t,/take (\d+) spell damage every second/)},duration,u);}
   if((m=t.match(/All enemies hit have their attack and movement speed reduced by (\d+)% for (\d+)s/)))for(const v of [target,...getFoes().filter(v=>v!==target&&adist(v,target)<100)])status(g,v,a.name,{attackSpeed:1-Number(m[1])/100,moveSpeed:1-Number(m[1])/100},Number(m[2]),u);
   if(a.name==='Putrid Talons'){target.talonLoss=Math.min(10,(target.talonLoss||0)+2);status(g,target,a.name,{armor:-target.talonLoss},Infinity,u);}
-  if(a.name==='Cremate'){u.cremateCount=u.cremateTarget===target.id?(u.cremateCount||0)+1:0;u.cremateTarget=target.id;g.hit(target,7*u.cremateCount,{...u,def:{...u.def,attackType:'Magic'}});}
+  if(a.name==='Cremate'){u.cremateCount=u.cremateTarget===target.id?(u.cremateCount||0)+1:0;u.cremateTarget=target.id;if(u.cremateCount>0)emitAbilityImpact(g,target,a.name);g.hit(target,7*u.cremateCount,{...u,def:{...u.def,attackType:'Magic'}});}
   if(a.name==='Tremor Echo')g.hit(target,anum(t,/up to (\d+) additional/)*(1-u.hp/u.maxHP),{...u,def:{...u.def,attackType:'Siege'}});
   if(a.name==='Mirage'&&g.random()<.2){const copy=g.spawn(u,u.def);if(copy){copy.illusion=true;copy.incomingFactor=2;status(g,copy,'mirage',{damage:.6},Infinity);}}
   if(a.name==='Divide'&&t.startsWith('After 15')){u.splitHits=(u.splitHits||0)+1;if(u.splitHits>=15){u.splitHits=0;g.spawn(u,u.def);}}
@@ -316,7 +319,7 @@ export function abilityOnDamage(g,u,source,damage,spell){
  for(const a of abilitiesOf(u)){const t=a.text;let m;
   if(a.name==='Wild Fury'&&g.random()<anum(t,/a (\d+)% chance/)/100){const factor=1+anum(t,/unit (\d+)% more/)/100;status(g,u,a.name,{damage:factor,attackSpeed:factor},10,u);}
   if(['Deep Sleep','Doze'].includes(a.name)&&u.hp/u.maxHP<.25&&(u.sleepAt||0)<=g.time){u.x+=u.team?150:-150;u.sleepUntil=g.time+10;u.sleepAt=g.time+40;u.wakingStrike=a.name==='Deep Sleep';status(g,u,'sleep',{stun:true,regen:anum(t,/gains (\d+) hp/)},10,u);}
-  if(!spell&&source.def?.range<=150&&(m=t.match(/This unit returns (\d+)% of melee damage taken/)))g.hit(source,damage*Number(m[1])/100,retaliation,false,true);
+  if(!spell&&source.def?.range<=150&&(m=t.match(/This unit returns (\d+)% of melee damage taken/))){if(a.name==='Spikeshell')emitAbilityImpact(g,u,'Tidecaller Spikeshell');g.hit(source,damage*Number(m[1])/100,retaliation,false,true);}
   if(a.name==='Static Jolt'&&source.def?.range<=150&&g.random()<anum(t,/a (\d+)% chance/)/100){g.hit(source,anum(t,/dealing (\d+) spell/),retaliation,true);status(g,source,a.name,{stun:true},anum(t,/for (\d+)s/),u);}
   if(a.name==='Volatility'){u.mana=Math.min(u.def.mana||1100,(u.mana||0)+damage);if(u.mana>=680)u.volatilityArmed=true;}
   if(a.name==='Blade Spray'&&(u.mana||0)>=40&&(u.sprayAt||0)<=g.time){u.mana-=40;u.sprayAt=g.time+1;for(const v of g.liveUnits(1-u.team).filter(v=>adist(v,u)<100))g.hit(v,45,retaliation,true);}
@@ -334,9 +337,9 @@ export function abilityOnDeath(g,u,killer){
   emitAbilityImpact(g,u,'Motor Meltdown');
   for(const v of g.liveUnits(1-u.team).filter(v=>adist(v,u)<100))g.hit(v,Math.min(800,50*2**(u.meltdownHits||0)),u,true);
  }
- if(u.hydraStage||abilitiesOf(u).some(a=>a.name==='Ghastly Brood')){const stage=u.hydraStage||0;if(stage<2)for(let i=0;i<2;i++){const v=g.spawn(u,{...u.def,id:'hydra-'+(stage+1),name:stage===0?'Hydra':'Lesser Hydra',hp:stage===0?950:450,min:stage===0?40:20,max:stage===0?60:30,abilities:'VorlÃƒÂ¤ufige Werte: schwÃƒÂ¤cherer Giftspeichel.',legendary:false});if(v){v.hydraStage=stage+1;v.extraAbilities=[{name:'Toxic Spit',text:`Attacks poison the enemy for 8s, which deals ${stage===0?10:5} spell damage every second.`}];}}}
+ if(u.hydraStage||abilitiesOf(u).some(a=>a.name==='Ghastly Brood')){const stage=u.hydraStage||0;if(stage<2)for(let i=0;i<2;i++){const v=g.spawn(u,{...u.def,id:'hydra-'+(stage+1),name:stage===0?'Hydra':'Lesser Hydra',hp:stage===0?950:450,min:stage===0?40:20,max:stage===0?60:30,abilities:'VorlÃƒÂ¤ufige Werte: schwÃƒÂ¤cherer Giftspeichel.',legendary:false});if(v){emitAbilityImpact(g,v,'Tidecaller Ghastly Brood');v.hydraStage=stage+1;v.extraAbilities=[{name:'Toxic Spit',text:`Attacks poison the enemy for 8s, which deals ${stage===0?10:5} spell damage every second.`}];}}}
  for(const a of abilitiesOf(u)){const t=a.text;let m;
-  if((m=t.match(/Upon death, explodes for (\d+) spell damage/))){if(a.name==='Last Hurrah')emitAbilityImpact(g,u,a.name);for(const v of g.liveUnits(1-u.team).filter(v=>adist(v,u)<100))g.hit(v,Number(m[1]),u,true);}
+  if((m=t.match(/Upon death, explodes for (\d+) spell damage/))){if(a.name==='Last Hurrah'||a.name==='Unleashed Brimfire')emitAbilityImpact(g,u,a.name);for(const v of g.liveUnits(1-u.team).filter(v=>adist(v,u)<100))g.hit(v,Number(m[1]),u,true);}
   if(a.name==='Spooking'&&killer?.hp>0)g.hit(killer,350,{...u,def:{...u.def,attackType:'Chaos'}});
   if(a.name==='Divide'&&t.startsWith('Upon death')){const count=anum(t,/spawns (\d+)/,1);let def=DATA.units.find(v=>t.includes(v.name)&&v.name!==u.def.name);if(!def)def={...u.def,id:'forest-spider',name:'Forest Spider',hp:150,min:8,max:12,armor:0,abilities:'VorlÃƒÂ¤ufige Testwerte'};for(let i=0;i<count;i++)g.spawn(u,def);}
  }
@@ -345,7 +348,7 @@ export function abilityOnDeath(g,u,killer){
  for(const a of abilitiesOf(killer)){
   if(a.name==='Frenzy')status(g,killer,'frenzy',{attackSpeed:3,moveSpeed:1.25,damageTaken:1.1},6,killer);
   if(a.name==='Hexed Sword')killer.hp=Math.min(killer.maxHP,killer.hp+killer.maxHP*anum(a.text,/restores (\d+)%/)/100);
-  if(a.name==='Cremate')for(const v of g.liveUnits(u.team).filter(v=>adist(v,u)<100))g.hit(v,anum(a.text,/explode for (\d+) spell/),killer,true);
+  if(a.name==='Cremate'){emitAbilityImpact(g,u,a.name);for(const v of g.liveUnits(u.team).filter(v=>adist(v,u)<100))g.hit(v,anum(a.text,/explode for (\d+) spell/),killer,true);}
   if(a.name==='Endless Bondage'&&!mechanical(u)){const base=DATA.units.find(v=>v.name==='Bloodsucker');const def=killer.def.name==='Bloodsucker Lord'?base:{...base,id:'lesser-bloodsucker',name:'Lesser Bloodsucker',hp:Math.round(base.hp*.5),min:Math.round(base.min*.5),max:Math.round(base.max*.5),abilities:'VorlÃƒÂ¤ufige Werte: halbe Grundwerte des Bloodsucker'};g.spawn({...killer,x:u.x,y:u.y},def);}
  }
 }

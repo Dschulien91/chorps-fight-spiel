@@ -36,7 +36,7 @@ export function specialAbilityTick(g,b,dt){
  const spell=(v,n)=>g.hit(v,n,b,true);
  const tag=(v,key,data,duration)=>status(g,v,key,data,duration,b);
  if(name==='City of Rot'){const first=g.buildings.find(v=>v.hp>0&&v.buildLeft<=0&&v.enabled&&!(v.disabledUntil>g.time)&&v.team===b.team&&v.def.name===name);if(first===b)foes.filter(organic).forEach(v=>spell(v,10*dt));return true;}
- if(name==='Reef Statue'){allies.filter(v=>sdist(v,b)<180).forEach(v=>healUnit(g,v,15*dt));g.buildings.filter(v=>v.hp>0&&v.team===b.team&&sdist(v,b)<180).forEach(v=>{applyHealing(g,v,5*dt,b);tag(v,'reef',{armor:8},.1);});return true;}
+ if(name==='Reef Statue'){if((b.reefGlowAt||0)<=g.time){emitAbilityImpact(g,b,'Tidecaller Recovery Aura');b.reefGlowAt=g.time+2;}allies.filter(v=>sdist(v,b)<180).forEach(v=>healUnit(g,v,15*dt));g.buildings.filter(v=>v.hp>0&&v.team===b.team&&sdist(v,b)<180).forEach(v=>{applyHealing(g,v,5*dt,b);tag(v,'reef',{armor:8},.1);});return true;}
  if(b.cooldown>0)return true;
  let used=false;
  switch(name){
@@ -49,8 +49,8 @@ export function specialAbilityTick(g,b,dt){
    emitSpellTrail(g,b,v,'Purging Radiance');spell(v,180);clearEffects(v);
    g.visualAbility=previousVisual;}b.cooldown=5;}break;}
  case 'Doomhorn':{const list=allies.filter(v=>sdist(v,b)<180);if(list.length){const count=g.buildings.filter(v=>v.hp>0&&v.team===b.team&&v.buildLeft<=0&&v.def.name===name).length;list.forEach(v=>tag(v,name,{attackSpeed:1+Math.min(.55,.35+.05*count)},60));b.cooldown=7;}break;}
- case 'Old Ziggurat':{const v=pick();if(v){foes.filter(w=>!isAirborne(g,w)&&sdist(w,v)<100).forEach(w=>{spell(w,40);tag(w,name,{attackSpeed:.5,moveSpeed:.5},10);});b.cooldown=10;}break;}
- case 'Oracle of Sea Singers':{const v=g.pick(targets.filter(v=>!/immune to[^.]*mind control/i.test(v.def.abilities)));if(v){if(blockBuildingEffect(g,v,b)){b.cooldown=16;break;}emitAbilityImpact(g,v,name);const previousTeam=v.team;v.owner=b.owner;v.team=b.team;g.reteamInGrid?.(v,previousTeam);v.path=g.path(b.team,v.lane,v.x,v.y);v.waypoint=1;b.cooldown=16;}break;}
+ case 'Old Ziggurat':{const v=pick();if(v){emitAbilityImpact(g,v,'Tidecaller Groundquake');foes.filter(w=>!isAirborne(g,w)&&sdist(w,v)<100).forEach(w=>{spell(w,40);tag(w,name,{attackSpeed:.5,moveSpeed:.5},10);});b.cooldown=10;}break;}
+ case 'Oracle of Sea Singers':{const v=g.pick(targets.filter(v=>!/immune to[^.]*mind control/i.test(v.def.abilities)));if(v){if(blockBuildingEffect(g,v,b)){b.cooldown=16;break;}emitSpellTrail(g,b,v,'Tidecaller Chant');emitAbilityImpact(g,v,'Tidecaller Enthralling Chant');const previousTeam=v.team;v.owner=b.owner;v.team=b.team;g.reteamInGrid?.(v,previousTeam);v.path=g.path(b.team,v.lane,v.x,v.y);v.waypoint=1;b.cooldown=16;}break;}
  case 'Elder Sentinel':{const v=pick();if(v){tag(v,'ethereal',{ethereal:true},30);b.cooldown=12;}break;}
  case 'Elder of Storms':case 'Starrain Obelisk':case 'Wyvern Crag':{const v=pick();if(v){const storm=name==='Elder of Storms',rain=name==='Starrain Obelisk';zone(v,rain?11:storm?7:5,rain?52:storm?40:30,{air:rain||storm?undefined:false,status:rain?{}:storm?{attackSpeed:.75,moveSpeed:.75}:{attackSpeed:.8,moveSpeed:.8,armor:-5}});b.cooldown=rain?30:storm?14:12;}break;}
  case 'Greater Rime Hurler':{const v=g.pick(g.buildings.filter(v=>v.hp>0&&v.team!==b.team));if(v){g.hit(v,100,{...b,def:{...b.def,attackType:'Chaos'}});disableBuilding(g,v,g.time+12,b);v.frozenVisualUntil=Math.min(v.disabledUntil||0,g.time+12);foes.filter(w=>!isAirborne(g,w)&&sdist(w,v)<100).forEach(w=>{g.hit(w,100,{...b,def:{...b.def,attackType:'Chaos'}});tag(w,name,{stun:true},12);});b.cooldown=15;}break;}

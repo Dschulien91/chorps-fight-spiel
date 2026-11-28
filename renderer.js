@@ -1,3 +1,6 @@
+import {hasTideSprites,tideScale} from './tide-art.js';
+import {drawTideWall} from './tide-effects.js';
+import {blightedScale,blightedSprites} from './blighted-art.js';
 import {bambooSprites,bambooScale} from './bamboo-art.js';
 import {drawBambooTrail} from './bamboo-effects.js';
 import {mapWidth,courtyardX,courtWalls,courtRampLength,unitGroundScale} from './map-size.js';
@@ -434,6 +437,7 @@ export class Renderer {
       for(const trap of game.trappedClones||[])if(trap.team===game.players[0].team&&view.visible(trap)){if(trap.source?.def.name==='Minelayer'){drawClockworkMine(c,trap.x,trap.y,game.time);continue;}if(bambooSprites(trap.source?.def)){paintUnitSprite(c,trap.source.def,trap.x,trap.y,unitVisualRadius(trap.source.def),unitPose(trap.source,game.time),.38);continue;}circle(c,trap.x,trap.y,12,null,'#e7cf90');text(c,'◆',trap.x,trap.y+4,12,'#e7cf90');}
       for(const r of game.repairers||[])if(view.visible(r)&&!r.def){roundRect(c,r.x-8,r.y-10,16,20,3,'#b8c3b2','#273c30');line(c,r.x+6,r.y-2,r.x+15,r.y-12,'#e4c888',3);}
       for(const p of game.projectiles||[])if(view.visible(p)){
+        if(p.kind==='wave'){drawTideWall(c,p,game.time);continue;}
         if(p.kind==='qi'){
           const progress=Math.min(1,p.elapsed/p.duration);
           drawBambooTrail(c,{spell:'Celestial Bombard',x:p.fromX,y:p.visualY,tx:p.tx,ty:p.ty},progress);
@@ -553,7 +557,7 @@ export class Renderer {
           c.save();c.translate(u.x,u.y);drawUnitStates(c,u,game.time,r,!friendly);c.restore();
         }
         if(u.hp<u.maxHP){
-          const spriteHeight=bambooSprites(u.def)?bambooScale(u.def)*.64:hasSunbornSprites(u.def)?sunbornSpriteScale*.70:
+          const spriteHeight=hasTideSprites(u.def)?tideScale*.64:blightedSprites(u.def)?blightedScale*.64:bambooSprites(u.def)?bambooScale(u.def)*.64:hasSunbornSprites(u.def)?sunbornSpriteScale*.70:
             hasHavocSprites(u.def)?havocSpriteScale(u.def)*.68:hasClockworkSprites(u.def)?clockworkScale(u.def)*.64:0;
           const barY=spriteHeight?u.y-r*(spriteHeight+(pose.lift||0))-5:u.y-r-9;roundRect(c,u.x-r,barY,2*r,3,1,'#233f2e');roundRect(c,u.x-r,barY,2*r*u.hp/u.maxHP,3,1,color);}
         return;

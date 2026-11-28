@@ -1,3 +1,5 @@
+import {hasTideSprites,tidePose,paintTide} from './tide-art.js';
+import {blightedSprites,blightedPose,paintBlighted} from './blighted-art.js';
 import {bambooSprites,bambooPose,paintBamboo} from './bamboo-art.js';
 import {clockworkPose,paintClockworkSprite} from './clockwork-art.js';
 import {paintFrostUnit,frostHeading} from './frostmark-sprites.js';
@@ -50,6 +52,22 @@ export function drawCommanderMarkers(c,g,project,scale=1,selected=null,sight=g.v
       pose.frame=7+Math.floor(g.time*6)%2;
     }
     animated=paintBamboo(c,worker.def,0,0,r*.96,pose,1);
+  }
+  if(drawPortraits&&blightedSprites(p.worker.def)){
+    const worker=p.worker,pose=blightedPose(worker,g.time);
+    if(worker.workTarget!=null){
+      pose.heading=frostHeading(worker.visualWorkYaw??worker.visualMoveYaw??(worker.team?Math.PI:0));
+      pose.frame=7+Math.floor(g.time*6)%2;
+    }
+    animated=paintBlighted(c,worker.def,0,0,r*.96,pose,1);
+  }
+  if(drawPortraits&&hasTideSprites(p.worker.def)){
+    const worker=p.worker,pose=tidePose(worker,g.time);
+    if(worker.workTarget!=null){
+      pose.heading=frostHeading(worker.visualWorkYaw??worker.visualMoveYaw??(worker.team?Math.PI:0));
+      pose.frame=7+Math.floor(g.time*6)%2;
+    }
+    animated=paintTide(c,worker.def,0,0,r*.96,pose,1);
   }
   if(drawPortraits&&!animated){
     let image=builderPortraits.get(p.race);

@@ -1,3 +1,5 @@
+import {hasTideSprites,tideScale} from './tide-art.js';
+import {blightedScale,blightedSprites} from './blighted-art.js';
 import {bambooSprites,bambooScale} from './bamboo-art.js';
 import {commanderPanel,workerInventory} from './commander-ui.js';
 import {PERKS} from './perk-data.js';
@@ -181,7 +183,7 @@ function bindCanvas(){
     if(spellPlacement){const result=game.commandBuilding(spellPlacement.id,spellPlacement.command,world);toast(result.error||'Gebäudeziel gesetzt.');if(!result.error)spellPlacement=null;return;}
     if(placement){const result=game.orderBuild(0,placement.id,world.x,world.y);if(result.error)toast(result.error);else{selection=null;if(!e.shiftKey){placement=null;$('placement-hint').hidden=true;canvas.classList.remove('placing');}toast(result.building.def.name+' wird gebaut.');updateUI();}return;}
     const sight=game.view(0);
-    let target=renderer.is3D?renderer.pick(p.x,p.y):game.units.filter(u=>{const r=(u.statuses?.hex?.until>game.time?10:unitVisualRadius(u.def))*unitGroundScale(game.options.map,u.x,u.y);const side=u.statuses?.hex?.until>game.time?0:bambooSprites(u.def)?bambooScale(u.def):hasSunbornSprites(u.def)?sunbornSpriteScale:hasHavocSprites(u.def)?havocSpriteScale(u.def):hasClockworkSprites(u.def)?clockworkScale(u.def):0;return sight.visible(u)&&Math.abs(u.x-world.x)<Math.max(22,r*(side?side*.45:1.6))&&world.y>u.y-r*(side?side*.84:2.5)&&world.y<u.y+r*1.1;}).sort((a,b)=>Math.hypot(a.x-world.x,a.y-world.y)-Math.hypot(b.x-world.x,b.y-world.y))[0];
+    let target=renderer.is3D?renderer.pick(p.x,p.y):game.units.filter(u=>{const r=(u.statuses?.hex?.until>game.time?10:unitVisualRadius(u.def))*unitGroundScale(game.options.map,u.x,u.y);const side=u.statuses?.hex?.until>game.time?0:hasTideSprites(u.def)?tideScale:blightedSprites(u.def)?blightedScale:bambooSprites(u.def)?bambooScale(u.def):hasSunbornSprites(u.def)?sunbornSpriteScale:hasHavocSprites(u.def)?havocSpriteScale(u.def):hasClockworkSprites(u.def)?clockworkScale(u.def):0;return sight.visible(u)&&Math.abs(u.x-world.x)<Math.max(22,r*(side?side*.45:1.6))&&world.y>u.y-r*(side?side*.84:2.5)&&world.y<u.y+r*1.1;}).sort((a,b)=>Math.hypot(a.x-world.x,a.y-world.y)-Math.hypot(b.x-world.x,b.y-world.y))[0];
     if(!renderer.is3D)target=target||game.players.map(p=>p.worker).find(w=>w&&sight.visible(w)&&Math.hypot(w.x-world.x,w.y-world.y)<30)||game.buildings.find(b=>sight.visible(b)&&Math.hypot(b.x-world.x,b.y-world.y)<40)||game.castles.find(c=>sight.visible(c)&&Math.hypot(c.x-world.x,c.y-world.y)<300);
     if(target?.type==='castle'&&target.team===game.players[0].team){setPanelCollapsed(false,'shop');return;}
     selection=target||null;if(selection)setPanelCollapsed(true);updateSelection();
